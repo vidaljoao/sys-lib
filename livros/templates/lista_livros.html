@@ -1,0 +1,126 @@
+{% extends 'base.html' %}
+{% block titulo %} Livros {% endblock %}
+{% block conteudo %}
+
+{% for message in messages %}
+<div class="alert alert-info alert-dismissible fade show" role="alert">
+    {{ message }}
+    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+</div>
+{% endfor %}
+
+<h1 class="mb-4">Lista de Livros</h1>
+
+<form method="get" class="row g-3 mb-4 align-items-end">
+
+    <div class="col-md-4">
+        <label class="form-label">Buscar por nome</label>
+        <input type="text" name="nome" value="{{ request.GET.nome }}" class="form-control" placeholder="Busca por nome">
+    </div>
+
+    <div class="col-md-3">
+        <label class="form-label">Categorias</label>
+        <select name="categoria" class="form-select" multiple size="5">
+            {% for categoria in categorias %}
+            <option value="{{ categoria.id }}" {% if categoria.id|stringformat:"s" in categorias_selecionadas %}
+                selected {% endif %}>
+                {{ categoria.titulo }}
+            </option>
+            {% endfor %}
+        </select>
+    </div>
+
+    <div class="col-md-3">
+        <button type="submit" class="btn btn-primary w-100 mb-2">
+            Filtrar
+        </button>
+        <a href="{% url 'livros:home' %}" class="btn btn-secondary w-100">
+            Limpar
+        </a>
+    </div>
+
+</form>
+
+{% if user.is_authenticated %}
+<div class="mb-3">
+    <a href="{% url 'livros:lista' %}" class="btn btn-primary">Livros</a>
+    <a href="{% url 'autores:lista' %}" class="btn btn-primary">Cadastro de Pessoas</a>
+</div>
+{% endif %}
+
+<div class="mb-4">
+    <a href="{% url 'categorias:lista' %}" class="btn btn-outline-primary">Categorias</a>
+    <a href="{% url 'livros:meus_emprestimos' %}" class="btn btn-outline-success">Meus Empréstimos</a>
+</div>
+
+<div class="row">
+
+    {% for livro in livros %}
+    <div class="col-md-4 mb-4">
+
+        <div class="card h-100 shadow-sm">
+
+            <div class="card-body">
+
+                <h5 class="card-title">{{ livro.titulo }}</h5>
+
+                <h6 class="text-muted">
+                    Autor: {{ livro.autor.get_full_name }}
+                </h6>
+
+                <p class="text-muted">
+                    Categoria: {{ livro.categoria.titulo }}
+                </p>
+
+                <p>
+                    Estoque:
+                    {% if livro.estoque > 0 %}
+                    <span class="badge bg-success">
+                        {{ livro.estoque }} disponível
+                    </span>
+                    {% else %}
+                    <span class="badge bg-danger">
+                        Indisponível
+                    </span>
+                    {% endif %}
+                </p>
+
+                <p>{{ livro.descricao|truncatechars:120 }}</p>
+
+                <a href="{% url 'livros:detalhes' livro.id %}" class="btn btn-sm btn-primary">
+                    Detalhes
+                </a>
+
+                {% if livro.id in emprestimos_usuario %}
+                <button class="btn btn-sm btn-secondary">
+                    Já emprestado
+                </button>
+
+                {% elif livro.estoque > 0 and user.is_authenticated %}
+                <a href="{% url 'livros:emprestar' livro.id %}" class="btn btn-sm btn-success">
+                    Emprestar
+                </a>
+
+                {% else %}
+                <button class="btn btn-sm btn-secondary" disabled>
+                    Indisponível
+                </button>
+                {% endif %}
+
+            </div>
+
+        </div>
+
+    </div>
+
+    {% empty %}
+    <div class="col-12">
+        <div class="alert alert-warning">
+            Nenhum livro cadastrado.
+        </div>
+    </div>
+    {% endfor %}
+
+</div>
+
+{% endblock %}
